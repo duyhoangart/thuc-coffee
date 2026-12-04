@@ -17,3 +17,6 @@ certs/*.crt
 .vscode/
 .idea/
 .DS_Store
+
+# File client gửi lên server
+data/uploads/
