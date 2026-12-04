@@ -117,6 +117,7 @@ Khách chọn món và gửi yêu cầu → Phục vụ chọn "Chuyển đơn c
 
 ```bash
 python -m unittest tests.test_workflow -v        # server: 2 workflow, phân quyền, cảnh báo trễ, đặt bàn, Admin
+python -m unittest tests.test_network -v         # IP/socket, gói tin chuỗi, gói tin file, không nói chuyện HTTP
 xvfb-run -a python tests/gui_smoke.py            # Linux: mở thử mọi chức năng con của mọi vai trò (cần xvfb)
 ```
 
@@ -130,7 +131,36 @@ openssl req -x509 -newkey rsa:2048 -nodes -keyout certs/server.key -out certs/se
 
 Server tự bật SSL cho cổng Internet khi có `certs/server.crt` và `certs/server.key`. Khi đó đặt `"internet_ssl": true` trong `config/config.json` của client. Nếu không có chứng chỉ, server cảnh báo và chạy không mã hóa (chỉ dùng để thử).
 
-## 9. Phân hệ và mã nguồn
+## 9. Server TCP socket: IP, socket phục vụ, gói tin chuỗi và file
+
+Server chỉ dùng `socket` TCP thuần. Không có HTTP, HTTPS, REST API hay microservice. Gửi một yêu cầu HTTP vào cổng của server thì server ghi log "Gói tin sai định dạng" rồi ngắt kết nối.
+
+**Khi khởi động**, server in địa chỉ IP của máy và từng socket đang nghe (kênh, giao thức, `bind:cổng`, các địa chỉ client có thể kết nối tới). **Mỗi kết nối** được ghi log dạng `client ip:port → socket server ip:port`, mỗi gói tin nhận/gửi ghi `←`/`→` kèm loại gói và số byte, khi đóng kết nối ghi tổng số gói/byte. Admin cũng thấy IP và socket ở màn hình cấu hình (`ADMIN_CONFIG_GET`). Client gửi `SERVER_INFO` để hỏi IP/socket của server và socket đang phục vụ chính mình.
+
+**Gói tin** là 1 dòng JSON UTF-8 kết thúc bằng `\n` trên TCP (xem `protocol/messages.py`):
+
+| Gói tin | Message | Server xử lý và trả về |
+| --- | --- | --- |
+| Chuỗi | `TEXT_PACKET {text}` | số ký tự, byte, từ, chuỗi in hoa, địa chỉ client, socket server phục vụ |
+| File gửi lên | `FILE_UPLOAD_BEGIN {name,size}` → nhiều `FILE_CHUNK {transfer_id,seq,data}` → `FILE_UPLOAD_END {transfer_id,sha256}` | kiểm tra đủ byte và SHA-256, lưu vào `data/uploads/`, trả kích thước, SHA-256, loại file (văn bản: số dòng/từ/ký tự) |
+| Danh sách file | `FILE_LIST` | tên, kích thước, thời gian |
+| File tải về | `FILE_READ {name,offset}` lặp đến `eof` | từng mảnh base64, mảnh cuối có SHA-256 |
+
+File được cắt mảnh (mặc định 48 KB) nên không bị giới hạn bởi độ dài một dòng JSON. Chuỗi và SERVER_INFO không cần đăng nhập, thao tác file cần đăng nhập. Cổng Internet chỉ nhận các message đặt bàn nên từ chối các gói này. Cấu hình trong `config/config.json`: `upload_dir`, `max_file_mb`, `file_chunk_kb`.
+
+**Thử nhanh** (terminal 1 chạy `python run_server.py`):
+
+```bash
+python scripts/net_client.py info
+python scripts/net_client.py text "xin chào thức coffee"
+python scripts/net_client.py put duong/dan/file.pdf     # đăng nhập mặc định admin/admin123
+python scripts/net_client.py ls
+python scripts/net_client.py get file.pdf -o file_tai_ve.pdf
+```
+
+Server ở máy khác trong LAN: thêm `--host <IP hiển thị trong banner của server>`. Cổng TLS của kênh Internet chỉ mã hóa trên chính socket TCP đó, không liên quan HTTPS.
+
+## 10. Phân hệ và mã nguồn
 
 | Phân hệ | Server (`server/handlers/`) | Client |
 | --- | --- | --- |

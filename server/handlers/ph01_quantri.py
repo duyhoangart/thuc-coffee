@@ -44,7 +44,9 @@ def admin_kick(ctx, s, p):
 @handler("ADMIN_CONFIG_GET", "PH01", [ADMIN])
 def admin_config_get(ctx, s, p):
     c = ctx.config
-    rows = [{"key": "Cổng LAN", "value": c["port_lan"]}, {"key": "Cổng Internet", "value": c["port_internet"]},
+    rows = [{"key": "Địa chỉ IP server", "value": ", ".join(ctx.server_ips)}]
+    rows += [{"key": f"Socket {l['channel']} ({l['proto']})", "value": f"{l['bind']}:{l['port']}"} for l in ctx.listeners]
+    rows += [{"key": "Cổng LAN", "value": c["port_lan"]}, {"key": "Cổng Internet", "value": c["port_internet"]},
             {"key": "SSL/TLS cổng Internet", "value": "Bật" if ctx.config.get("_ssl_active") else "Tắt"},
             {"key": "Chu kỳ heartbeat (giây)", "value": ctx.db.get_setting("heartbeat_interval_sec")},
             {"key": "Hết hạn heartbeat (giây)", "value": ctx.db.get_setting("heartbeat_timeout_sec")}]

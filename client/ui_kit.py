@@ -63,16 +63,21 @@ def _card_frame(parent, **kw):
     return shadow, inner
 
 
+def _hover(btn, normal, hover):
+    """Đổi màu nút khi rê chuột (không đổi viền nên nút không bị giật); bỏ qua nút đã bị khóa."""
+    btn.bind("<Enter>", lambda e: btn.cget("state") != "disabled" and btn.configure(bg=hover))
+    btn.bind("<Leave>", lambda e: btn.cget("state") != "disabled" and btn.configure(bg=normal))
+
+
 def _accent_button(parent, text, command, large=False):
     """Coffee-brown button that stands out, with enhanced hover."""
     font = _FONT_BTN_LG if large else _FONT_BTN
     btn = tk.Button(parent, text=text, command=command, bg=ACCENT, fg=_BTN_FG,
                     activebackground=_HOVER, activeforeground=_BTN_FG,
-                    font=font, relief="flat", cursor="hand2",
+                    font=font, relief="flat", cursor="hand2", disabledforeground="#6B7280",
                     padx=26, pady=6 if large else 4, bd=0,
                     highlightbackground=_HOVER, highlightthickness=0)
-    btn.bind("<Enter>", lambda e: btn.configure(bg=_HOVER, relief="flat", bd=2))
-    btn.bind("<Leave>", lambda e: btn.configure(bg=ACCENT, relief="flat", bd=0))
+    _hover(btn, ACCENT, _HOVER)
     return btn
 
 
@@ -82,11 +87,10 @@ def _success_button(parent, text, command, large=False):
     btn = tk.Button(parent, text=text, command=command,
                     bg=_SUCCESS, fg=_BTN_FG,
                     activebackground=_SUCCESS_HOVER, activeforeground=_BTN_FG,
-                    font=font, relief="flat", cursor="hand2",
+                    font=font, relief="flat", cursor="hand2", disabledforeground="#6B7280",
                     padx=26, pady=6 if large else 4, bd=0,
                     highlightbackground=_SUCCESS_HOVER, highlightthickness=0)
-    btn.bind("<Enter>", lambda e: btn.configure(bg=_SUCCESS_HOVER, relief="flat", bd=2))
-    btn.bind("<Leave>", lambda e: btn.configure(bg=_SUCCESS, relief="flat", bd=0))
+    _hover(btn, _SUCCESS, _SUCCESS_HOVER)
     return btn
 
 
@@ -94,11 +98,10 @@ def _subtle_button(parent, text, command):
     """Neutral gray button for secondary actions."""
     btn = tk.Button(parent, text=text, command=command, bg="#E5E7EB", fg="#374151",
                     activebackground="#D1D5DB", activeforeground="#1F2937",
-                    font=_FONT_BTN, relief="flat", cursor="hand2",
+                    font=_FONT_BTN, relief="flat", cursor="hand2", disabledforeground="#6B7280",
                     padx=16, pady=4, bd=0,
                     highlightbackground="#D1D5DB", highlightthickness=0)
-    btn.bind("<Enter>", lambda e: btn.configure(bg="#D1D5DB", relief="flat", bd=2))
-    btn.bind("<Leave>", lambda e: btn.configure(bg="#E5E7EB", relief="flat", bd=0))
+    _hover(btn, "#E5E7EB", "#D1D5DB")
     return btn
 
 
@@ -106,11 +109,10 @@ def _danger_button(parent, text, command):
     """Red button for destructive actions."""
     btn = tk.Button(parent, text=text, command=command, bg=_ERROR, fg=_BTN_FG,
                     activebackground="#B71C1C", activeforeground=_BTN_FG,
-                    font=_FONT_BTN, relief="flat", cursor="hand2",
+                    font=_FONT_BTN, relief="flat", cursor="hand2", disabledforeground="#6B7280",
                     padx=16, pady=4, bd=0,
                     highlightbackground="#B71C1C", highlightthickness=0)
-    btn.bind("<Enter>", lambda e: btn.configure(bg="#B71C1C", relief="flat", bd=2))
-    btn.bind("<Leave>", lambda e: btn.configure(bg=_ERROR, relief="flat", bd=0))
+    _hover(btn, _ERROR, "#B71C1C")
     return btn
 
 

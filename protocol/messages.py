@@ -22,6 +22,7 @@ class MessageStream:
         self.sock = sock
         self._buf = b""
         self._send_lock = threading.Lock()
+        self.last_len = 0               # số byte của message vừa nhận (để server ghi log)
 
     def send(self, msg_type, payload=None, req_id=None):
         msg = {"type": msg_type, "payload": payload if payload is not None else {}}
@@ -30,6 +31,7 @@ class MessageStream:
         data = encode(msg)
         with self._send_lock:
             self.sock.sendall(data)
+        return len(data)                # số byte đã gửi
 
     def recv(self):
         """Đọc 1 message. Trả None nếu đối phương đóng kết nối."""
@@ -41,6 +43,7 @@ class MessageStream:
             if len(self._buf) > MAX_LINE:
                 raise ValueError("Message quá lớn")
         line, self._buf = self._buf.split(b"\n", 1)
+        self.last_len = len(line) + 1
         msg = json.loads(line.decode("utf-8"))
         if not isinstance(msg, dict) or "type" not in msg:
             raise ValueError("Message sai cấu trúc")

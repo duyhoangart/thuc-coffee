@@ -10,5 +10,8 @@
   "ssl_key": "certs/server.key",
   "server_address": "127.0.0.1",
   "ssl_enabled": true,
-  "internet_ssl": false
+  "internet_ssl": false,
+  "upload_dir": "data/uploads",
+  "max_file_mb": 20,
+  "file_chunk_kb": 48
 }

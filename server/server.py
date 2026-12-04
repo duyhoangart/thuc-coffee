@@ -1,4 +1,4 @@
-"""Server Thức Coffee: 2 cổng (LAN và Internet), heartbeat, quét đơn trễ."""
+"""Server Thức Coffee (TCP socket thuần): 2 cổng LAN/Internet, hiển thị IP + socket, heartbeat, quét đơn trễ."""
 import json
 import logging
 import os
@@ -9,14 +9,14 @@ import time
 
 from database.db import Database
 from protocol.constants import PHACHE, QUANLY
-from server import core
+from server import core, netinfo
 from server.core import Context, serve_client
 from server.services import late_items
 
 # Import để các handler tự đăng ký
 from server.handlers import (common, ph01_quantri, ph02_thucdon, ph03_donhang, ph04_datban,  # noqa: F401
                              ph05_phache, ph06_phucvu, ph07_thanhtoan, ph08_giamsat, ph09_thongke,
-                             ph10_nhansu, ph11_dieuhanh)
+                             ph10_nhansu, ph11_dieuhanh, ph01_goitin)
 
 log = logging.getLogger("thuccoffee")
 
@@ -34,7 +34,9 @@ def _listener(ctx, port, channel, ssl_ctx=None):
     srv.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
     srv.bind((ctx.config["host"], port))
     srv.listen(64)
-    log.info("Lắng nghe cổng %s (%s)%s", port, channel, " + SSL/TLS" if ssl_ctx else "")
+    info = netinfo.listener_info(srv, channel, ssl_ctx)      # cổng thật (kể cả khi cấu hình port = 0)
+    ctx.listeners.append(info)
+    log.debug("Socket lắng nghe %s:%s (%s, %s)", info["bind"], info["port"], channel, info["proto"])
 
     def accept_loop():
         while True:
@@ -108,6 +110,15 @@ def build_ssl(config):
     return None
 
 
+def _print_banner(lines):
+    """In khung thông tin ra console, không kèm ngày giờ để bảng thẳng hàng, dễ nhìn."""
+    text = "\n".join(lines)
+    try:
+        print(text, flush=True)
+    except UnicodeEncodeError:       # console không hỗ trợ Unicode (ví dụ chuyển hướng ra file cp1252)
+        print(text.encode("ascii", "replace").decode(), flush=True)
+
+
 def start(config=None, db=None):
     """Khởi động server, trả (ctx, hàm_dừng). Dùng cho cả run_server.py và test."""
     config = config or load_config()
@@ -115,9 +126,11 @@ def start(config=None, db=None):
     ctx = Context(db, config)
     ssl_ctx = build_ssl(config)
     config["_ssl_active"] = bool(ssl_ctx)
+    ctx.server_ips = netinfo.local_ips()
     socks = [_listener(ctx, config["port_lan"], "lan")]
     if config.get("port_internet"):
         socks.append(_listener(ctx, config["port_internet"], "internet", ssl_ctx))
+    _print_banner(netinfo.banner_lines(socket.gethostname(), ctx.server_ips, ctx.listeners))
     threading.Thread(target=_heartbeat_loop, args=(ctx,), daemon=True, name="heartbeat").start()
     threading.Thread(target=_late_loop, args=(ctx,), daemon=True, name="late-scan").start()
 
